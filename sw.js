@@ -1,5 +1,5 @@
-const nameCache='ritm-static-v3'
-const files=['./','./index.html','./style.css','./icons.js','./app.js','./reminders.js','./logo.svg','./lake.webp','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png']
+const nameCache='ritm-static-v4'
+const files=['./','./index.html','./style.css','./icons.js','./app.js','./reminders.js','./logo.svg',...Array.from({length:12},(_,i)=>'./month-'+(i+1)+'.webp'),'./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(nameCache).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('ritm-static-')&&key!==nameCache)await caches.delete(key)
@@ -15,10 +15,15 @@ self.addEventListener('fetch',event=>{
  })())
 })
 self.addEventListener('push',event=>event.waitUntil((async()=>{
- const {id,at}=event.data?.json()||{}
+ let id,at,t
+ try{
+ const payload=event.data?.json()
+ id=payload?.id
+ at=payload?.at
  const response=await (await caches.open('ritm-alarms')).match('./details')
  const list=response?await response.json():[]
- const t=list.find(t=>t.id===id&&t.at===at)
+ t=list.find(t=>t.id===id&&t.at===at)
+ }catch{}
  const body=id==='test'?'Уведомления работают':t?t.time+' · '+t.title:'Загляните в планы на день'
  await self.registration.showNotification('Ритм',{body,icon:'./icon-192.png',tag:id||'ritm',data:{date:t?.date}})
 })()))

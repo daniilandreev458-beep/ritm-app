@@ -76,7 +76,7 @@ function calendar(){
    return btn('date:'+k,fullDate(k)+(color!=null?', '+palette[color]:'')+(dots?', есть задачи':''),`<span>${date.getDate()}<small>${dots}</small></span>`,cls,`aria-pressed="${k===selected}" ${current?'aria-current="date"':''}`)
  }).join('')
  return `<section class="calendar panel">
- <div class="scene">
+ <div class="scene" style="--landscape:url(month-${m+1}.webp)">
  ${btn('month','Выбрать месяц и год',months[m]+' '+y+icons('ChevronDown',20),'month')}
  <div class="controls">${iconBtn('prev','Предыдущий месяц','ChevronLeft',20)}${btn('today','Сегодня','Сегодня')}${iconBtn('next','Следующий месяц','ChevronRight',20)}</div></div>
  <div class="grid"><div class="week">${'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('')}</div>
@@ -145,7 +145,7 @@ const offsets=[[ -1,'Без напоминания'],[0,'В момент нач�
 const findTask = id => data.tasks.find(t=>t.id===id)
 const dateInput = date => `<input type="date" name="date" min="1900-01-01" max="2199-12-31" required value="${date}">`
 function editor(id){
- const t=findTask(id)||{title:'',time:'',date:view==='calendar'?selected:today(),color:data.marks[selected]??0,type:0,remind:-1,detail:''}
+ const t=findTask(id)||{title:'',time:'',date:view==='calendar'?selected:today(),color:data.marks[selected]??4,type:0,remind:-1,detail:''}
  form={...t}
  dialog(id?'Изменить задачу':'Новая задача',`<form id="taskForm">
  <input aria-label="Название задачи" name="title" placeholder="Что нужно сделать?" maxlength="150" value="${escapeHTML(t.title)}" required>
@@ -164,7 +164,7 @@ function reminderHint(){
  const offset=Number($('[name=remind]').value)
  const time=$('[name=time]')
  time.required=offset>=0
- $('#reminderHint').textContent=offset<0?'':!time.value?'Укажите время задачи.':!pushEnabled()?'Пока «Ритм» открыт, напомним на экране. После сохранения можно добавить событие в Календарь iPhone.':'Уведомление придёт на это устройство.'
+ $('#reminderHint').textContent=offset<0?'':!time.value?'Укажите время задачи.':pushEnabled()?'Уведомление придёт на это устройство.':hasScheduler()?'После сохранения включите уведомления в «Ритме».':'Пока «Ритм» открыт, напомним на экране. После сохранения можно добавить событие в Календарь iPhone.'
 }
 function openNote(date){
  dialog('Заметка дня',`<form id="noteForm"><label>Дата${dateInput(date)}</label><textarea name="note" rows="8" maxlength="10000" placeholder="О чём хотите записать?" aria-label="Текст заметки">${escapeHTML(data.notes[date]||'')}</textarea>
@@ -279,6 +279,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault()
  const values=Object.fromEntries(new FormData(e.target))
+ if(e.target.id==='serverForm'){connectServer(values.server);return}
  if(e.target.id==='taskForm'){
  const title=values.title.trim(),remind=Number(values.remind)
  if(!title){$('[name=title]').setCustomValidity('Введите название задачи');e.target.reportValidity();return}
@@ -296,7 +297,8 @@ document.addEventListener('submit',e=>{
  commit()
  if(values.remind>=0&&!form.done&&!pushEnabled()){
  const id=form.id||data.tasks.at(-1).id
- dialog('Напоминание сохранено',`<p>«Ритм» напомнит о задаче, пока приложение открыто. Чтобы получить уведомление на заблокированном iPhone, импортируйте событие в Календарь и проверьте оповещение.</p><div class="foot">${btn('ics:'+id,'В календарь iPhone',icons('CalendarPlus',20)+'В календарь iPhone','primary')}</div>${canPush?btn('bell','Настроить уведомления','Настроить уведомления «Ритма»','option'):''}${btn('close','Готово','Готово','option')}`)
+ const hint=hasScheduler()?'Чтобы получать напоминания, когда «Ритм» закрыт, включите уведомления на устройстве.':'«Ритм» напомнит о задаче, пока приложение открыто. Для оповещения на заблокированном iPhone добавьте событие в Календарь.'
+ dialog('Напоминание сохранено',`<p>${hint}</p>${hasScheduler()?btn('bell','Настроить уведомления','Настроить уведомления «Ритма»','primary','id="subscribe"'):''}<div class="foot">${btn('ics:'+id,'В календарь iPhone',icons('CalendarPlus',20)+'В календарь iPhone',hasScheduler()?'link':'primary')}</div>${btn('close','Готово','Готово','option')}`)
  }
 })
 document.addEventListener('click',e=>{
@@ -349,6 +351,7 @@ document.addEventListener('click',e=>{
  case 'ics':exportEvent(findTask(arg));break
  case 'install':dialog('Ритм на iPhone','<p>Откройте HTTPS-адрес приложения в Safari. Нажмите «Поделиться» → «На экран Домой» → «Добавить». Если есть переключатель «Открывать как веб-приложение», включите его.</p><p>Запустите «Ритм» с нового значка. Нажмите колокольчик для настройки напоминаний.</p>');break
  case 'bell':notifications();break
+ case 'server':setupServer();break
  case 'enable':enablePush();break
  case 'disable':disablePush();break
  case 'testpush':testPush();break
