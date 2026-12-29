@@ -12,8 +12,6 @@ header{background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-
 .bar,.heading,.paint,.note>div,.year,.formline{display:flex;align-items:center;justify-content:space-between}
 .bar{height:86px}
 .brand{font-size:29px;font-weight:750;letter-spacing:-1.3px;gap:11px}
-.brand-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.04;gap:3px}
-.brand time{font-size:14px;font-weight:550;letter-spacing:0;color:var(--sub);white-space:nowrap;line-height:1.18}
 nav,.actions,.controls,.swatches,.filters,.progress,.foot,.task,.taskbody,.noterow b,.note h2,.task small,.plan p,.pair{display:flex;align-items:center}
 nav{gap:6px}
 nav button,.filters button,.soft,.primary,.months button{padding:0 18px;height:44px;border-radius:14px;font-size:15px;white-space:nowrap}
@@ -27,7 +25,9 @@ main{margin-top:clamp(24px,5vh,56px)}
 main.calendar{display:grid;grid-template-columns:1.24fr 1fr;gap:var(--gap);align-items:start}
 .panel,dialog{background:white;border:1px solid #deebe4;box-shadow:0 5px 20px #21583f05,0 1px 3px #21583f04;border-radius:var(--radius)}
 .calendar.panel{overflow:hidden}
-.scene{background:linear-gradient(90deg,#e1f6e8 0%,#e1f6e8f7 25%,#e1f6e8da 36%,#e1f6e800 60%),var(--landscape) center/cover no-repeat,#e1f6e8;aspect-ratio:3.58;min-height:145px;padding:0 5.5%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:19px}
+.scene{background:linear-gradient(90deg,#e1f6e8 0%,#e1f6e8f7 25%,#e1f6e8da 36%,#e1f6e800 60%),var(--landscape) center/cover no-repeat,#e1f6e8;aspect-ratio:3.58;min-height:145px;padding:0 5.5%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
+.calendar-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.calendar-heading time{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.2}
 .month,h1{font-weight:700;letter-spacing:-1px;font-size:clamp(25px,2.4vw,32px);line-height:1.2}
 .month{gap:11px}
 .month svg{margin-top:5px}
@@ -153,7 +153,6 @@ input[type=date],input[type=time]{appearance:none;min-height:48px}
  .bar,main{width:min(94%,600px)}
  .bar{height:64px}
  .brand{font-size:25px;gap:9px}
- .brand time{font-size:13px}
  .brand img{width:34px;height:34px}
  .actions{gap:0;margin-right:-7px}
  .actions .icon{width:41px;height:44px}
@@ -168,7 +167,8 @@ input[type=date],input[type=time]{appearance:none;min-height:48px}
  main{margin-top:14px}
  main.calendar{display:flex;flex-direction:column;gap:14px}
  .calendar.panel,.agenda{width:100%}
- .scene{aspect-ratio:3.48;min-height:105px;gap:12px;padding:0 4.7%}
+ .scene{aspect-ratio:3.48;min-height:105px;gap:9px;padding:0 4.7%}
+ .calendar-heading time{font-size:13px}
  .month{font-size:clamp(21px,5.7vw,28px);gap:5px;letter-spacing:-.7px}
  .month svg{width:17px;margin-top:3px}
  .controls{gap:6px}

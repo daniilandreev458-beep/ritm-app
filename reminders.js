@@ -149,7 +149,7 @@ function checkReminders(){
  else{
  const date=$('#todayDate')
  date.dateTime=lastDay
- date.textContent=nice(lastDay)
+ date.textContent=numericDate(lastDay)
  }
  }
  const due=pending(2).filter(t=>alarmTime(t)>checkedAt&&alarmTime(t)<=now&&(!pushEnabled()||!synced.has(alarmId(t)+':'+alarmTime(t))))

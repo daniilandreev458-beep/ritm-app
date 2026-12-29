@@ -12,6 +12,7 @@ const pad = n => String(n).padStart(2,'0')
 const key = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
 const parse = str => new Date(str+'T12:00:00')
 const today = () => key(new Date())
+const numericDate = d => d.split('-').reverse().join('.')
 const nice = (d,opts={day:'numeric',month:'long'}) => parse(d).toLocaleDateString('ru-RU',opts)
 const fullDate = d => nice(d)+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'')
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
@@ -51,7 +52,7 @@ function commit(){
  syncReminders()
 }
 function renderBar(){
- $('#bar').innerHTML=`<button class="brand" data-act="home" title="Перейти к сегодняшнему дню"><img src="logo.svg" alt="" width="40" height="40"><span class="brand-text">Ритм<time id="todayDate" datetime="${today()}">${nice(today())}</time></span></button>
+ $('#bar').innerHTML=`<button class="brand" data-act="home" title="Перейти к сегодняшнему дню"><img src="logo.svg" alt="" width="40" height="40">Ритм</button>
  <nav>${[['calendar','CalendarDays','Календарь'],['tasks','ListChecks','Задачи'],['habits','Leaf','Привычки'],['notes','NotebookPen','Заметки']].map(([id,ic,title])=>btn(id,title,icons(ic,20)+title,id===view?'active':'',id===view?'aria-current="page"':'')).join('')}
  ${btn('add',view==='notes'?'Добавить заметку':view==='habits'?'Добавить привычку':'Добавить задачу',icons('Plus',27),'mobile-add primary')}</nav>
  <div class="actions">${iconBtn('search','Поиск','Search')}${iconBtn('bell','Уведомления','Bell')}${iconBtn('share','Поделиться приложением','Share')}${iconBtn('settings','Настройки','Settings')}</div>`
@@ -62,6 +63,7 @@ function swatches(color,mode){
 }
 function calendar(){
  const d=parse(selected), y=d.getFullYear(), m=d.getMonth()
+ const currentDate=today()
  const start=(new Date(y,m,1).getDay()+6)%7, count=new Date(y,m+1,0).getDate()
  const cells=Math.max(35,Math.ceil((start+count)/7)*7)
  const dates=new Map()
@@ -70,14 +72,17 @@ function calendar(){
    dates.get(t.date).add(t.color)
  }
  const html=Array.from({length:cells},(_,i)=>{
-   const date=new Date(y,m,i+1-start), k=key(date), color=data.marks[k], current=k===today()
+   const date=new Date(y,m,i+1-start), k=key(date), color=data.marks[k], current=k===currentDate
    const dots=Array.from(dates.get(k)||[]).slice(0,3).map(c=>`<i class="c${c}"></i>`).join('')
    const cls=['day',date.getMonth()!==m?'out':'',k===selected?'selected':'',current?'today':'',color!=null?'marked c'+color:''].join(' ')
    return btn('date:'+k,fullDate(k)+(color!=null?', '+palette[color]:'')+(dots?', есть задачи':''),`<span>${date.getDate()}<small>${dots}</small></span>`,cls,`aria-pressed="${k===selected}" ${current?'aria-current="date"':''}`)
  }).join('')
  return `<section class="calendar panel">
  <div class="scene" style="--landscape:url(month-${m+1}.webp)">
+ <div class="calendar-heading">
  ${btn('month','Выбрать месяц и год',months[m]+' '+y+icons('ChevronDown',20),'month')}
+ <time id="todayDate" datetime="${currentDate}">${numericDate(currentDate)}</time>
+ </div>
  <div class="controls">${iconBtn('prev','Предыдущий месяц','ChevronLeft',20)}${btn('today','Сегодня','Сегодня')}${iconBtn('next','Следующий месяц','ChevronRight',20)}</div></div>
  <div class="grid"><div class="week">${'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('')}</div>
  <div class="days" style="--rows:${cells/7}">${html}</div></div>
