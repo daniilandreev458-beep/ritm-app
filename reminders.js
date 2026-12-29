@@ -1,6 +1,13 @@
 'use strict'
 const alarmTime=t=>+new Date(t.date+'T'+t.time)-t.remind*60000
-const pending=()=>data.tasks.filter(t=>!t.done&&t.time&&t.remind>=0)
+function pending(days=28){
+ const now=today()
+ return data.tasks.filter(t=>t.time&&t.remind>=0).flatMap(t=>{
+  if(!repeats(t))return [t]
+  const start=days>2&&t.date>now?t.date:now
+  return between(t,start,shiftDate(start,days))
+ }).filter(t=>!t.done)
+}
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const needsInstall=ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches
 const hosted=document.querySelector('meta[name="calendar-only"]')!==null
@@ -116,7 +123,7 @@ function syncReminders(){
  const reg=await registration
  const subscription=await reg?.pushManager.getSubscription()
  if(!subscription){localStorage.removeItem('ritm.push');synced.clear();notifyStatus('');return}
- const items=pending().filter(t=>alarmTime(t)>Date.now())
+ const items=pending(90).filter(t=>alarmTime(t)>Date.now()).sort((a,b)=>alarmTime(a)-alarmTime(b)).slice(0,1000).map(t=>({...t,id:alarmId(t)}))
  const alarms=items.map(t=>({id:t.id,at:alarmTime(t)}))
  const cache=await caches.open('ritm-alarms')
  await cache.put('./details',new Response(JSON.stringify(items.map(t=>({id:t.id,at:alarmTime(t),date:t.date,title:t.title,time:t.time})))))
@@ -145,7 +152,7 @@ function checkReminders(){
  date.textContent=nice(lastDay)
  }
  }
- const due=pending().filter(t=>alarmTime(t)>checkedAt&&alarmTime(t)<=now&&(!pushEnabled()||!synced.has(t.id+':'+alarmTime(t))))
+ const due=pending(2).filter(t=>alarmTime(t)>checkedAt&&alarmTime(t)<=now&&(!pushEnabled()||!synced.has(alarmId(t)+':'+alarmTime(t))))
  checkedAt=now
  if(due.length)toast('Напоминание · '+due.map(t=>t.title+' в '+t.time).join(', '))
 }

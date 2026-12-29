@@ -52,8 +52,8 @@ function commit(){
 }
 function renderBar(){
  $('#bar').innerHTML=`<button class="brand" data-act="home" title="Перейти к сегодняшнему дню"><img src="logo.svg" alt="" width="40" height="40"><span class="brand-text">Ритм<time id="todayDate" datetime="${today()}">${nice(today())}</time></span></button>
- <nav>${[['calendar','CalendarDays','Календарь'],['tasks','ListChecks','Задачи'],['notes','NotebookPen','Заметки']].map(([id,ic,title])=>btn(id,title,icons(ic,20)+title,id===view?'active':'',id===view?'aria-current="page"':'')).join('')}
- ${btn('add',view==='notes'?'Добавить заметку':'Добавить задачу',icons('Plus',27),'mobile-add primary')}</nav>
+ <nav>${[['calendar','CalendarDays','Календарь'],['tasks','ListChecks','Задачи'],['habits','Leaf','Привычки'],['notes','NotebookPen','Заметки']].map(([id,ic,title])=>btn(id,title,icons(ic,20)+title,id===view?'active':'',id===view?'aria-current="page"':'')).join('')}
+ ${btn('add',view==='notes'?'Добавить заметку':view==='habits'?'Добавить привычку':'Добавить задачу',icons('Plus',27),'mobile-add primary')}</nav>
  <div class="actions">${iconBtn('search','Поиск','Search')}${iconBtn('bell','Уведомления','Bell')}${iconBtn('share','Поделиться приложением','Share')}${iconBtn('settings','Настройки','Settings')}</div>`
 }
 function swatches(color,mode){
@@ -65,7 +65,7 @@ function calendar(){
  const start=(new Date(y,m,1).getDay()+6)%7, count=new Date(y,m+1,0).getDate()
  const cells=Math.max(35,Math.ceil((start+count)/7)*7)
  const dates=new Map()
- for(const t of data.tasks){
+ for(const t of tasksBetween(key(new Date(y,m,1-start)),key(new Date(y,m,cells-start)))){
    if(!dates.has(t.date))dates.set(t.date,new Set())
    dates.get(t.date).add(t.color)
  }
@@ -84,23 +84,25 @@ function calendar(){
  <div class="paint"><b>Цвет дня</b>${swatches(data.marks[selected],'mark')}</div></section>`
 }
 function taskRow(t){
+ const ref=taskRef(t)
+ const repeat=repeats(t)?'<span class="repeat-tag">↻ '+(t.repeat.length===7?'Ежедневно':t.repeat.map(d=>weekdays[d]).join(', '))+'</span>':''
  const info=[t.time?icons('Clock3',15)+t.time:'Без времени',t.remind>=0?icons('Bell',15)+(t.remind?offsets.find(([v])=>v===t.remind)[1].toLowerCase():''):''].filter(Boolean).join('<em></em>')
  return `<div class="task c${t.color} ${t.done?'done':''}">
- ${btn('check:'+t.id,t.done?'Вернуть в работу':'Выполнить '+t.title,`<span>${t.done?icons('Check',16):''}</span>`,'check',`aria-pressed="${t.done}"`)}
- ${btn('edit:'+t.id,t.title,`<span class="tasktext"><b>${escapeHTML(t.title)}</b><small>${info}</small></span><span class="typeicon">${icons(types[t.type][0],22)}</span>`,'taskbody')}</div>`
+ ${btn('check:'+ref,t.done?'Вернуть в работу':'Выполнить '+t.title,`<span>${t.done?icons('Check',16):''}</span>`,'check',`aria-pressed="${t.done}"`)}
+ ${btn('edit:'+ref,t.title,`<span class="tasktext"><b>${escapeHTML(t.title)}</b><small>${info}</small>${repeat}</span><span class="typeicon">${icons(types[t.type][0],22)}</span>`,'taskbody')}</div>`
 }
 function empty(text,action='add',label='Добавить задачу'){
  return `<div class="empty">${icons('CalendarCheck',32)}<p>${text}</p>${btn(action,label,icons('Plus',18)+label,'soft')}</div>`
 }
 function dayPlan(){
- const items=data.tasks.filter(t=>t.date===selected).sort(compare), n=items.filter(t=>t.done).length
+ const items=tasksBetween(selected,selected).sort(compare), n=items.filter(t=>t.done).length
  const wd=nice(selected,{weekday:'long'})
  return `<section class="agenda">
  <div class="panel plan"><div class="heading"><div><h1>${fullDate(selected)}</h1><p>${wd[0].toUpperCase()+wd.slice(1)}${selected===today()?'<span class="todaybadge">Сегодня</span>':''}</p></div>
  ${btn('add','Добавить задачу',icons('Plus',20)+'Задача','primary')}</div>
  ${items.length?`<div class="progress"><span>Выполнено ${n} из ${items.length}</span><div><i style="width:${100*n/items.length}%"></i></div></div>
  <div class="stack">${items.map(taskRow).join('')}</div>`:empty('На этот день задач пока нет')}</div>
- <div class="panel note"><div><h2>${icons('NotebookPen',20)}Заметка дня</h2>${iconBtn('note:'+selected,'Открыть заметку','ArrowUpRight',20)}</div>
+ ${dailyHabits()}<div class="panel note"><div><h2>${icons('NotebookPen',20)}Заметка дня</h2>${iconBtn('note:'+selected,'Открыть заметку','ArrowUpRight',20)}</div>
  <textarea id="daily" rows="2" maxlength="10000" aria-label="Заметка дня" placeholder="Записать мысль или идею…">${escapeHTML(data.notes[selected]||'')}</textarea></div></section>`
 }
 function taskList(items){
@@ -118,11 +120,13 @@ function render(){
  renderBar()
  main.className=view
  if(view==='calendar')main.innerHTML=calendar()+dayPlan()
+ else if(view==='habits')main.innerHTML=habitPage()
  else{
  const tasks=view==='tasks'
- const list=tasks?taskList(data.tasks.filter(t=>filter==='all'||t.done===(filter==='done'))):noteList(Object.entries(data.notes))
+ const list=tasks?taskList(agendaTasks().filter(t=>filter==='all'||t.done===(filter==='done'))):noteList(Object.entries(data.notes))
  main.innerHTML=`<div class="panel collection"><div class="heading"><h1>${tasks?'Задачи':'Заметки'}</h1>${btn('add','Добавить',icons('Plus',20)+(tasks?'Задача':'Заметка'),'primary')}</div>
  ${tasks?`<div class="filters">${[['all','Все'],['open','В работе'],['done','Выполнены']].map(([id,s])=>btn('filter:'+id,s,s,filter===id?'active':'')).join('')}</div>`:''}
+ ${tasks&&data.tasks.some(repeats)?'<p class="hint">Здесь показаны повторы за последние 7 дней и ближайшие 4 недели. Все даты доступны в календаре.</p>':''}
  ${list||empty(tasks?'Здесь пока нет задач':'Здесь будут ваши заметки по дням','add',tasks?'Добавить задачу':'Добавить заметку')}</div>`
  }
 }
@@ -142,21 +146,27 @@ function changeMonth(y,m){
 }
 
 const offsets=[[ -1,'Без напоминания'],[0,'В момент начала'],[5,'За 5 минут'],[10,'За 10 минут'],[15,'За 15 минут'],[30,'За 30 минут'],[60,'За час'],[1440,'За день']]
-const findTask = id => data.tasks.find(t=>t.id===id)
+const findTask = ref => data.tasks.find(t=>t.id===ref?.split('@')[0])
 const dateInput = date => `<input type="date" name="date" min="1900-01-01" max="2199-12-31" required value="${date}">`
-function editor(id){
- const t=findTask(id)||{title:'',time:'',date:view==='calendar'?selected:today(),color:data.marks[selected]??4,type:0,remind:-1,detail:''}
- form={...t}
- dialog(id?'Изменить задачу':'Новая задача',`<form id="taskForm">
+function categoryChoices(value){
+ return `<div class="categories">${types.map(([ic,s],i)=>btn('type:'+i,s,icons(ic),i===value?'active':'')).join('')}</div>`
+}
+function editor(id,single=false){
+ const source=findTask(id)
+ const t=single?occurrence(source,id.split('@')[1]):source||{title:'',time:'',date:view==='calendar'?selected:today(),color:data.marks[selected]??4,type:0,remind:-1,detail:''}
+ form={...t,repeat:single?[]:[...(t.repeat||[])],single,originalRef:id}
+ dialog(single?'Только эта дата':repeats(t)?'Изменить всю серию':id?'Изменить задачу':'Новая задача',`<form id="taskForm">
  <input aria-label="Название задачи" name="title" placeholder="Что нужно сделать?" maxlength="150" value="${escapeHTML(t.title)}" required>
  <div class="pair"><label>Дата${dateInput(t.date)}</label><label>Время<input name="time" type="time" value="${t.time}"></label></div>
+ ${single?'':repeatControls()}
  <label>Напоминание<select name="remind">${offsets.map(([v,s])=>`<option value="${v}" ${v===t.remind?'selected':''}>${s}</option>`).join('')}</select></label>
  <div id="reminderHint" class="hint"></div>
  <div class="formline">Цвет${swatches(t.color,'color')}</div>
- <div class="categories">${types.map(([ic,s],i)=>btn('type:'+i,s,icons(ic),i===t.type?'active':'')).join('')}</div>
+ ${categoryChoices(t.type)}
  <textarea rows="2" placeholder="Подробности" aria-label="Подробности" name="detail" maxlength="3000">${escapeHTML(t.detail)}</textarea>
  <div class="foot">${id?iconBtn('delete:'+id,'Удалить задачу','Trash2'):''}<button class="primary" type="submit">${id?'Сохранить':'Добавить задачу'}</button></div>
- ${id?btn('ics:'+id,'В календарь iPhone',icons('CalendarPlus',18)+'В календарь iPhone','link'):''}</form>`)
+ ${id&&!single?btn('ics:'+id,'В календарь iPhone',icons('CalendarPlus',18)+'В календарь iPhone','link'):''}</form>`)
+ showRepeatHint()
  reminderHint()
  if(!id) $('[name=title]').focus()
 }
@@ -183,7 +193,7 @@ function search(){
 }
 function searchResults(q){
  const match=s=>s.toLowerCase().includes(q.trim().toLowerCase())
- $('#results').innerHTML=taskList(data.tasks.filter(t=>match(t.title+' '+t.detail)))+noteList(Object.entries(data.notes).filter(([,s])=>match(s)))||'<p>Ничего не найдено</p>'
+ $('#results').innerHTML=taskList(agendaTasks().filter(t=>match(t.title+' '+t.detail)))+noteList(Object.entries(data.notes).filter(([,s])=>match(s)))||'<p>Ничего не найдено</p>'
 }
 function settings(){
  const row=(action,ic,title)=>btn(action,title,icons(ic,20)+title,'option')
@@ -231,9 +241,15 @@ function exportEvent(t){
  const clean=s=>s.replace(/([\\;,])/g,'\\$1').replace(/\r?\n|\r/g,'\\n')
  const stamp=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ritm//Planner//RU','BEGIN:VEVENT','UID:'+t.id+'@ritm','DTSTAMP:'+stamp(new Date()),'SUMMARY:'+clean(t.title),'DESCRIPTION:'+clean(t.detail)]
+ const localTime=d=>key(d).replaceAll('-','')+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'
+ if(repeats(t)){
+ lines.push('RRULE:FREQ=WEEKLY;BYDAY='+t.repeat.map(i=>['MO','TU','WE','TH','FR','SA','SU'][i]).join(','))
+ for(const d of t.skip)lines.push(t.time?'EXDATE:'+localTime(new Date(d+'T'+t.time)):'EXDATE;VALUE=DATE:'+d.replaceAll('-',''))
+ }
  if(t.time){
  const start=new Date(t.date+'T'+t.time)
- lines.push('DTSTART:'+stamp(start),'DTEND:'+stamp(new Date(+start+30*60000)))
+ const format=repeats(t)?localTime:stamp
+ lines.push('DTSTART:'+format(start),'DTEND:'+format(new Date(+start+30*60000)))
  if(t.remind>=0)lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+clean(t.title),'TRIGGER:-PT'+t.remind+'M','END:VALARM')
  }else lines.push('DTSTART;VALUE=DATE:'+t.date.replaceAll('-',''))
  lines.push('END:VEVENT','END:VCALENDAR','')
@@ -248,7 +264,11 @@ function validateBackup(b){
  const color=n=>Number.isInteger(n)&&n>=0&&n<palette.length
  const str=(s,n)=>typeof s==='string'&&s.length<=n
  const dict=o=>o&&typeof o==='object'&&!Array.isArray(o)
+ const dates=a=>Array.isArray(a)&&a.every(validDate)&&new Set(a).size===a.length
+ const repeat=t=>t.repeat===undefined||(Array.isArray(t.repeat)&&t.repeat.every(i=>Number.isInteger(i)&&i>=0&&i<7)&&new Set(t.repeat).size===t.repeat.length&&(!t.repeat.length||dates(t.completed)&&dates(t.skip)))
  return Array.isArray(b.tasks)&&dict(b.notes)&&dict(b.marks)&&Array.isArray(b.demoMarks)&&b.demoMarks.every(validDate)
+ &&b.tasks.every(repeat)
+ &&(b.habits===undefined||Array.isArray(b.habits)&&new Set(b.habits.map(h=>h.id)).size===b.habits.length&&b.habits.every(h=>str(h.id,32)&&/^[a-f0-9]{32}$/.test(h.id)&&str(h.title,80)&&dates(h.dates)&&color(h.color)&&Number.isInteger(h.type)&&!!types[h.type]))
  &&new Set(b.tasks.map(t=>t.id)).size===b.tasks.length
  &&b.tasks.every(t=>str(t.id,32)&&/^[a-f0-9]{32}$/.test(t.id)&&validDate(t.date)&&str(t.title,150)&&str(t.detail,3000)&&str(t.time,5)&&(!t.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time))&&offsets.some(([v])=>v===t.remind)&&color(t.color)&&Number.isInteger(t.type)&&!!types[t.type]&&typeof t.done==='boolean')
  &&Object.entries(b.notes).every(([d,s])=>validDate(d)&&str(s,10000))
@@ -270,7 +290,8 @@ document.addEventListener('input',e=>{
  const el=e.target
  if(el.id==='daily')saveNote(selected,el.value)
  if(el.id==='query')searchResults(el.value)
- if(el.closest('#taskForm')){el.setCustomValidity('');$('[name=remind]').setCustomValidity('');reminderHint()}
+ if(el.closest('#habitForm'))el.setCustomValidity('')
+ if(el.closest('#taskForm')){el.setCustomValidity('');$('[name=remind]').setCustomValidity('');reminderHint();showRepeatHint()}
 })
 document.addEventListener('change',e=>{
  if(e.target.matches('#noteForm [name=date]')){
@@ -285,16 +306,21 @@ document.addEventListener('submit',e=>{
  e.preventDefault()
  const values=Object.fromEntries(new FormData(e.target))
  if(e.target.id==='serverForm'){connectServer(values.server);return}
+ if(e.target.id==='habitForm'){saveHabit(values.title);return}
  if(e.target.id==='taskForm'){
  const title=values.title.trim(),remind=Number(values.remind)
  if(!title){$('[name=title]').setCustomValidity('Введите название задачи');e.target.reportValidity();return}
  const task={...form,...values,title,remind,demo:false,id:form.id||uid(),done:!!form.done}
- if(!task.done&&remind>=0&&alarmTime(task)<=Date.now()&&(!form.id||alarmTime(form)!==alarmTime(task))){
+ delete task.originalRef
+ delete task.single
+ if(!repeats(task)&&!task.done&&remind>=0&&alarmTime(task)<=Date.now()&&(!form.id||alarmTime(form)!==alarmTime(task))){
  $('[name=remind]').setCustomValidity('Время напоминания уже прошло. Выберите другое время.')
  e.target.reportValidity();return
  }
- if(form.id)Object.assign(findTask(form.id),task)
- else data.tasks.push(task)
+ if(repeats(findTask(form.originalRef)||{})&&!form.single&&!repeats(task)&&!confirm('Оставить одну задачу на выбранную дату? Остальные повторы и их отметки будут удалены.'))return
+ storeTask(task,form.originalRef)
+ form.id=task.id
+ values.date=task.date
  if(view==='tasks'&&!task.done&&filter==='done')filter='all'
  }else saveNote(values.date,values.note)
  selected=values.date
@@ -313,6 +339,17 @@ document.addEventListener('click',e=>{
  const d=parse(selected)
  switch(action){
  case 'home': selected=today();view='calendar';render();window.scrollTo(0,0);break
+ case 'habits':weekOffset=0;view='habits';render();window.scrollTo(0,0);break
+ case 'pastWeek':case 'laterWeek':case 'thisWeek':weekOffset=action==='thisWeek'?0:Math.min(0,weekOffset+(action==='pastWeek'?-1:1));render();break
+ case 'idea':habitEditor(null,+arg);break
+ case 'editHabit':habitEditor(arg);break
+ case 'tick':tickHabit(arg);break
+ case 'deleteHabit':if(confirm('Удалить привычку со всеми отметками?')){data.habits=habits().filter(h=>h.id!==arg);modal.close();save();render()}break
+ case 'weekday':changeRepeat(+arg);break
+ case 'weekdays':changeRepeat();break
+ case 'series':editor(arg);break
+ case 'single':editor(arg,true);break
+ case 'skip':if(confirm('Убрать задачу только на эту дату?')){skipDate(arg);modal.close();commit()}break
  case 'tasks':case 'notes':case 'calendar':view=action;render();window.scrollTo(0,0);break
  case 'date':case 'goto':case 'today':selected=arg||today();view='calendar';modal.close();render();if(action==='goto')window.scrollTo(0,0);break
  case 'prev':case 'next':changeMonth(d.getFullYear(),d.getMonth()+(action==='next'?1:-1));break
@@ -327,22 +364,29 @@ document.addEventListener('click',e=>{
  case 'color':form.color=+arg;b.parentElement.outerHTML=swatches(+arg,'color');break
  case 'type':form.type=+arg;for(const c of b.parentElement.children)c.classList.toggle('active',c===b);break
  case 'check':{
- const t=findTask(arg);t.done=!t.done
+ const done=toggleTask(arg)
  if(view==='tasks'&&!modal.open)filter='all'
  commit()
  if($('#query'))searchResults($('#query').value)
  if($('#alarms'))notifications()
  const circle=(modal.open?modal:main).querySelector('[data-act="check:'+arg+'"] span')
- if(t.done&&circle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(done&&circle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  circle.animate([{transform:'scale(.85)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:240})
  }
  break}
  case 'filter':filter=arg;render();break
- case 'add':if(view==='notes')openNote(today());else editor();break
- case 'edit':editor(arg);break
+ case 'add':if(view==='notes')openNote(today());else if(view==='habits')habitEditor();else editor();break
+ case 'edit':if(arg.includes('@'))editOccurrence(arg);else editor(arg);break
  case 'note':openNote(arg);break
  case 'erase':if(confirm('Удалить заметку за этот день?')){saveNote($('[name=date]').value,'');modal.close();render()}break
- case 'delete':if(confirm('Удалить задачу?')){data.tasks=data.tasks.filter(t=>t.id!==arg);modal.close();commit()}break
+ case 'delete':{
+ const t=findTask(arg),one=form?.single&&$('#taskForm')
+ if(confirm(one?'Удалить только этот повтор?':repeats(t)?'Удалить всю серию и её отметки?':'Удалить задачу?')){
+ if(one)skipDate(arg)
+ else data.tasks=data.tasks.filter(item=>item!==t)
+ modal.close();commit()
+ }
+ break}
  case 'clear':
  data.tasks=data.tasks.filter(t=>!t.demo)
  data.demoMarks.forEach(d=>delete data.marks[d]);data.demoMarks=[]
