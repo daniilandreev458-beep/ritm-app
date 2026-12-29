@@ -51,7 +51,7 @@ function commit(){
  syncReminders()
 }
 function renderBar(){
- $('#bar').innerHTML=`<button class="brand" data-act="home"><img src="logo.svg" alt="" width="40" height="40">Ритм</button>
+ $('#bar').innerHTML=`<button class="brand" data-act="home" title="Перейти к сегодняшнему дню"><img src="logo.svg" alt="" width="40" height="40"><span class="brand-text">Ритм<time id="todayDate" datetime="${today()}">${nice(today())}</time></span></button>
  <nav>${[['calendar','CalendarDays','Календарь'],['tasks','ListChecks','Задачи'],['notes','NotebookPen','Заметки']].map(([id,ic,title])=>btn(id,title,icons(ic,20)+title,id===view?'active':'',id===view?'aria-current="page"':'')).join('')}
  ${btn('add',view==='notes'?'Добавить заметку':'Добавить задачу',icons('Plus',27),'mobile-add primary')}</nav>
  <div class="actions">${iconBtn('search','Поиск','Search')}${iconBtn('bell','Уведомления','Bell')}${iconBtn('share','Поделиться приложением','Share')}${iconBtn('settings','Настройки','Settings')}</div>`

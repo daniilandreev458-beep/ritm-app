@@ -12,6 +12,8 @@ header{background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-
 .bar,.heading,.paint,.note>div,.year,.formline{display:flex;align-items:center;justify-content:space-between}
 .bar{height:86px}
 .brand{font-size:29px;font-weight:750;letter-spacing:-1.3px;gap:11px}
+.brand-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.04;gap:3px}
+.brand time{font-size:14px;font-weight:550;letter-spacing:0;color:var(--sub);white-space:nowrap;line-height:1.18}
 nav,.actions,.controls,.swatches,.filters,.progress,.foot,.task,.taskbody,.noterow b,.note h2,.task small,.plan p,.pair{display:flex;align-items:center}
 nav{gap:6px}
 nav button,.filters button,.soft,.primary,.months button{padding:0 18px;height:44px;border-radius:14px;font-size:15px;white-space:nowrap}
@@ -151,6 +153,7 @@ input[type=date],input[type=time]{appearance:none;min-height:48px}
  .bar,main{width:min(94%,600px)}
  .bar{height:64px}
  .brand{font-size:25px;gap:9px}
+ .brand time{font-size:13px}
  .brand img{width:34px;height:34px}
  .actions{gap:0;margin-right:-7px}
  .actions .icon{width:41px;height:44px}
