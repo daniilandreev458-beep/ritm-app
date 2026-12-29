@@ -81,7 +81,7 @@ function calendar(){
  <div class="scene" style="--landscape:url(month-${m+1}.webp)">
  <div class="calendar-heading">
  ${btn('month','Выбрать месяц и год',months[m]+' '+y+icons('ChevronDown',20),'month')}
- <time id="todayDate" datetime="${currentDate}">${numericDate(currentDate)}</time>
+ <time id="selectedDate" datetime="${selected}">${numericDate(selected)}</time>
  </div>
  <div class="controls">${iconBtn('prev','Предыдущий месяц','ChevronLeft',20)}${btn('today','Сегодня','Сегодня')}${iconBtn('next','Следующий месяц','ChevronRight',20)}</div></div>
  <div class="grid"><div class="week">${'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('')}</div>
