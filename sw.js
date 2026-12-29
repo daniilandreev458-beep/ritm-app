@@ -1,6 +1,6 @@
-const nameCache='ritm-static-v11'
+const nameCache='ritm-static-v12'
 const files=['./','./index.html','./style.css','./theme.js','./icons.js','./routines.js','./app.js','./reminders.js','./logo.svg',...Array.from({length:12},(_,i)=>'./month-'+(i+1)+'.webp'),'./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png']
-self.addEventListener('install',event=>event.waitUntil(caches.open(nameCache).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
+self.addEventListener('install',event=>event.waitUntil(caches.open(nameCache).then(c=>c.addAll(files.map(file=>new Request(file,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('ritm-static-')&&key!==nameCache)await caches.delete(key)
  await self.clients.claim()

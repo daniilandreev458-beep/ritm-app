@@ -18,7 +18,7 @@ const canPush=isSecureContext&&'serviceWorker' in navigator&&'PushManager' in wi
 const pushEnabled=()=>hasScheduler()&&canPush&&Notification.permission==='granted'&&localStorage.getItem('ritm.push')==='yes'
 let statusText='', synced=new Set(), queue=Promise.resolve(), lastDay=today()
 const registration = location.protocol!=='file:'&&'serviceWorker' in navigator ?
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null):Promise.resolve(null)
+ navigator.serviceWorker.register('./sw.js?v=12',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).catch(()=>null):Promise.resolve(null)
 
 async function request(path,body,server=pushServer){
  if(!server)throw Error('server')
