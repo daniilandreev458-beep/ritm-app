@@ -26,11 +26,6 @@ main.calendar{display:grid;grid-template-columns:1.24fr 1fr;gap:var(--gap);align
 .panel,dialog{background:white;border:1px solid #deebe4;box-shadow:0 5px 20px #21583f05,0 1px 3px #21583f04;border-radius:var(--radius)}
 .calendar.panel{overflow:hidden}
 .scene{background:linear-gradient(90deg,#e1f6e8 0%,#e1f6e8f7 25%,#e1f6e8da 36%,#e1f6e800 60%),var(--landscape) center/cover no-repeat,#e1f6e8;aspect-ratio:3.58;min-height:145px;padding:0 5.5%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
-.calendar-heading{display:flex;flex-direction:column;align-items:flex-start}
-.calendar-heading time{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.2}
-.date-jump{min-height:32px;gap:6px;border-radius:8px;color:var(--ink)}
-.date-jump time{text-decoration:underline;text-decoration-color:var(--sub);text-underline-offset:3px}
-.date-jump svg{opacity:.75}
 .month,h1{font-weight:700;letter-spacing:-1px;font-size:clamp(25px,2.4vw,32px);line-height:1.2}
 .month{gap:11px}
 .month svg{margin-top:5px}
@@ -130,6 +125,7 @@ input[type=date],input[type=time]{appearance:none;min-height:48px}
 .year{margin:12px 0;font-size:20px;font-weight:600}
 .months{grid-template-columns:repeat(3,1fr)}
 .months button{width:100%;padding:0}
+.months+.option{margin-top:12px}
 #results{margin-top:16px}
 #toast{position:fixed;z-index:10;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#173e30;color:white;border-radius:16px;padding:14px 20px;font-size:15px;pointer-events:none}
 @media(hover:hover){
@@ -170,8 +166,7 @@ input[type=date],input[type=time]{appearance:none;min-height:48px}
  main{margin-top:14px}
  main.calendar{display:flex;flex-direction:column;gap:14px}
  .calendar.panel,.agenda{width:100%}
- .scene{aspect-ratio:3.48;min-height:112px;gap:9px;padding:0 4.7%}
- .calendar-heading time{font-size:13px}
+ .scene{aspect-ratio:3.48;min-height:105px;gap:12px;padding:0 4.7%}
  .month{font-size:clamp(21px,5.7vw,28px);gap:5px;letter-spacing:-.7px}
  .month svg{width:17px;margin-top:3px}
  .controls{gap:6px}

@@ -12,7 +12,6 @@ const pad = n => String(n).padStart(2,'0')
 const key = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
 const parse = str => new Date(str+'T12:00:00')
 const today = () => key(new Date())
-const numericDate = d => d.split('-').reverse().join('.')
 const nice = (d,opts={day:'numeric',month:'long'}) => parse(d).toLocaleDateString('ru-RU',opts)
 const fullDate = d => nice(d)+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'')
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
@@ -79,11 +78,7 @@ function calendar(){
  }).join('')
  return `<section class="calendar panel">
  <div class="scene" style="--landscape:url(month-${m+1}.webp)">
- <div class="calendar-heading">
- ${btn('month','Выбрать месяц и год',months[m]+' '+y+icons('ChevronDown',20),'month')}
- ${btn('pickDate','Перейти к другой дате, выбрано '+numericDate(selected),
- `<time id="selectedDate" datetime="${selected}">${numericDate(selected)}</time>`+icons('CalendarDays',14),'date-jump','aria-haspopup="dialog"')}
- </div>
+ ${btn('month','Выбрать месяц или дату',months[m]+' '+y+icons('ChevronDown',20),'month','aria-haspopup="dialog"')}
  <div class="controls">${iconBtn('prev','Предыдущий месяц','ChevronLeft',20)}${btn('today','Сегодня','Сегодня')}${iconBtn('next','Следующий месяц','ChevronRight',20)}</div></div>
  <div class="grid"><div class="week">${'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('')}</div>
  <div class="days" style="--rows:${cells/7}">${html}</div></div>
@@ -142,7 +137,9 @@ function dialog(title,content){
  modal.scrollTop=0
 }
 function showMonth(){
- dialog('Перейти к дате',`<div class="year">${iconBtn('backYear','Предыдущий год','ChevronLeft')}${year}${iconBtn('forwardYear','Следующий год','ChevronRight')}</div><div class="months">${months.map((s,i)=>btn('pick:'+i,s,s,selected.startsWith(year+'-'+pad(i+1))?'active':'')).join('')}</div>`)
+ dialog('Выбрать месяц',`<div class="year">${iconBtn('backYear','Предыдущий год','ChevronLeft')}${year}${iconBtn('forwardYear','Следующий год','ChevronRight')}</div>
+ <div class="months">${months.map((s,i)=>btn('pick:'+i,s,s,selected.startsWith(year+'-'+pad(i+1))?'active':'')).join('')}</div>
+ ${btn('pickDate','Выбрать точную дату',icons('CalendarDays',20)+'Выбрать точную дату','option')}`)
 }
 function changeMonth(y,m){
  const d=parse(selected)
@@ -327,7 +324,7 @@ document.addEventListener('submit',e=>{
  selected=values.date
  modal.close()
  render()
- $('[data-act=pickDate]').focus({preventScroll:true})
+ $('[data-act=month]').focus({preventScroll:true})
  return
  }
  if(e.target.id==='serverForm'){connectServer(values.server);return}
