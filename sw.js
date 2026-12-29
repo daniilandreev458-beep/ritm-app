@@ -1,4 +1,4 @@
-const nameCache='ritm-static-v2'
+const nameCache='ritm-static-v3'
 const files=['./','./index.html','./style.css','./icons.js','./app.js','./reminders.js','./logo.svg','./lake.webp','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(nameCache).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

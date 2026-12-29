@@ -80,8 +80,7 @@ h1{font-size:28px}
 .check{width:56px;align-self:stretch}
 .check span{height:23px;width:23px;border:1.8px solid var(--tone);border-radius:50%;display:grid;place-items:center;background:#ffffff75;color:white}
 .check svg{stroke-width:3}
-.done .check span{background:var(--deep);border-color:var(--deep)}
-.done .tasktext b{text-decoration:line-through;color:#797f8c;font-weight:500}
+.done .check span{background:#159953;border-color:#159953;box-shadow:0 0 0 3px #15995318}
 .note{padding-block:15px 19px}
 h2{font-size:20px;letter-spacing:-.4px}
 .note h2{gap:10px;font-size:18px;font-weight:650}

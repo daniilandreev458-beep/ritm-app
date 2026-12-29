@@ -32,7 +32,7 @@ function loadData(){
  try{return JSON.parse(localStorage.getItem(storageKey)) || example()}
  catch{return example()}
 }
-let data=loadData(), selected=today(), view='calendar', filter='open', timer, form, year
+let data=loadData(), selected=today(), view='calendar', filter='all', timer, form, year
 function toast(message){
  clearTimeout(timer)
  const box=$('#toast')
@@ -122,7 +122,7 @@ function render(){
  const tasks=view==='tasks'
  const list=tasks?taskList(data.tasks.filter(t=>filter==='all'||t.done===(filter==='done'))):noteList(Object.entries(data.notes))
  main.innerHTML=`<div class="panel collection"><div class="heading"><h1>${tasks?'Задачи':'Заметки'}</h1>${btn('add','Добавить',icons('Plus',20)+(tasks?'Задача':'Заметка'),'primary')}</div>
- ${tasks?`<div class="filters">${[['open','В работе'],['done','Выполнены'],['all','Все']].map(([id,s])=>btn('filter:'+id,s,s,filter===id?'active':'')).join('')}</div>`:''}
+ ${tasks?`<div class="filters">${[['all','Все'],['open','В работе'],['done','Выполнены']].map(([id,s])=>btn('filter:'+id,s,s,filter===id?'active':'')).join('')}</div>`:''}
  ${list||empty(tasks?'Здесь пока нет задач':'Здесь будут ваши заметки по дням','add',tasks?'Добавить задачу':'Добавить заметку')}</div>`
  }
 }
@@ -289,7 +289,7 @@ document.addEventListener('submit',e=>{
  }
  if(form.id)Object.assign(findTask(form.id),task)
  else data.tasks.push(task)
- if(view==='tasks'&&!task.done&&filter==='done')filter='open'
+ if(view==='tasks'&&!task.done&&filter==='done')filter='all'
  }else saveNote(values.date,values.note)
  selected=values.date
  modal.close()
@@ -321,9 +321,14 @@ document.addEventListener('click',e=>{
  case 'type':form.type=+arg;for(const c of b.parentElement.children)c.classList.toggle('active',c===b);break
  case 'check':{
  const t=findTask(arg);t.done=!t.done
+ if(view==='tasks'&&!modal.open)filter='all'
  commit()
  if($('#query'))searchResults($('#query').value)
  if($('#alarms'))notifications()
+ const circle=(modal.open?modal:main).querySelector('[data-act="check:'+arg+'"] span')
+ if(t.done&&circle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ circle.animate([{transform:'scale(.85)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:240})
+ }
  break}
  case 'filter':filter=arg;render();break
  case 'add':if(view==='notes')openNote(today());else editor();break
