@@ -81,7 +81,8 @@ function calendar(){
  <div class="scene" style="--landscape:url(month-${m+1}.webp)">
  <div class="calendar-heading">
  ${btn('month','Выбрать месяц и год',months[m]+' '+y+icons('ChevronDown',20),'month')}
- <time id="selectedDate" datetime="${selected}">${numericDate(selected)}</time>
+ ${btn('pickDate','Перейти к другой дате, выбрано '+numericDate(selected),
+ `<time id="selectedDate" datetime="${selected}">${numericDate(selected)}</time>`+icons('CalendarDays',14),'date-jump','aria-haspopup="dialog"')}
  </div>
  <div class="controls">${iconBtn('prev','Предыдущий месяц','ChevronLeft',20)}${btn('today','Сегодня','Сегодня')}${iconBtn('next','Следующий месяц','ChevronRight',20)}</div></div>
  <div class="grid"><div class="week">${'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(s=>'<span>'+s+'</span>').join('')}</div>
@@ -153,6 +154,17 @@ function changeMonth(y,m){
 const offsets=[[ -1,'Без напоминания'],[0,'В момент начала'],[5,'За 5 минут'],[10,'За 10 минут'],[15,'За 15 минут'],[30,'За 30 минут'],[60,'За час'],[1440,'За день']]
 const findTask = ref => data.tasks.find(t=>t.id===ref?.split('@')[0])
 const dateInput = date => `<input type="date" name="date" min="1900-01-01" max="2199-12-31" required value="${date}">`
+function showDatePicker(){
+ dialog('Перейти к дате',`<form id="dateJumpForm">
+ <label>Дата${dateInput(selected)}</label>
+ <button class="primary" type="submit">Перейти</button>
+ </form>`)
+ const input=$('#dateJumpForm input')
+ input.focus()
+ try{input.showPicker?.()}catch{
+  // The date field remains usable when the browser requires a tap on it.
+ }
+}
 function categoryChoices(value){
  return `<div class="categories">${types.map(([ic,s],i)=>btn('type:'+i,s,icons(ic),i===value?'active':'')).join('')}</div>`
 }
@@ -310,6 +322,14 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault()
  const values=Object.fromEntries(new FormData(e.target))
+ if(e.target.id==='dateJumpForm'){
+ if(!validDate(values.date))return
+ selected=values.date
+ modal.close()
+ render()
+ $('[data-act=pickDate]').focus({preventScroll:true})
+ return
+ }
  if(e.target.id==='serverForm'){connectServer(values.server);return}
  if(e.target.id==='habitForm'){saveHabit(values.title);return}
  if(e.target.id==='taskForm'){
@@ -359,6 +379,7 @@ document.addEventListener('click',e=>{
  case 'date':case 'goto':case 'today':selected=arg||today();view='calendar';modal.close();render();if(action==='goto')window.scrollTo(0,0);break
  case 'prev':case 'next':changeMonth(d.getFullYear(),d.getMonth()+(action==='next'?1:-1));break
  case 'month':year=d.getFullYear();showMonth();break
+ case 'pickDate':showDatePicker();break
  case 'backYear':case 'forwardYear':year=Math.min(2199,Math.max(1900,year+(action==='backYear'?-1:1)));showMonth();break
  case 'pick':modal.close();changeMonth(year,+arg);break
  case 'mark':
