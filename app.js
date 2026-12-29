@@ -187,8 +187,13 @@ function searchResults(q){
 }
 function settings(){
  const row=(action,ic,title)=>btn(action,title,icons(ic,20)+title,'option')
- dialog('Настройки',`<p>Записи хранятся на этом устройстве. Сохраняйте копию перед переносом на другой телефон или очисткой данных.</p>
+ const themes=[['light','Sun','Светлая'],['dark','Moon','Тёмная'],['system','Monitor','Системная']]
+ dialog('Настройки',`<b id="themeLabel">Тема</b>
+ <div class="themes" role="group" aria-labelledby="themeLabel">
+ ${themes.map(([id,ic,title])=>btn('theme:'+id,title,icons(ic,22)+title,'',`aria-pressed="${themeChoice===id}"`)).join('')}
+ </div>
  ${row('bell','Bell','Уведомления')}${row('install','Smartphone','Как установить на iPhone')}${row('share','Share','Поделиться приложением')}
+ <p>Записи хранятся на этом устройстве. Сохраняйте копию перед переносом на другой телефон или очисткой данных.</p>
  ${row('export','FileDown','Скачать резервную копию')}${row('import','FileUp','Восстановить из файла')}
  ${data.tasks.some(t=>t.demo)||data.demoMarks.length?row('clear','Trash2','Убрать примеры'):''}`)
 }
@@ -346,6 +351,10 @@ document.addEventListener('click',e=>{
  case 'search':search();break
  case 'share':shareApp();break
  case 'settings':settings();break
+ case 'theme':
+ applyTheme(arg)
+ try{localStorage.setItem(themeKey,themeChoice)}catch{toast('Тема изменена только до перезагрузки')}
+ break
  case 'export':download('ritm-'+today()+'.json',JSON.stringify(data),'application/json');break
  case 'import':$('#restore').click();break
  case 'ics':exportEvent(findTask(arg));break
